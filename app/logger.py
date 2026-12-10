@@ -1,7 +1,10 @@
 import json
 import logging
+import os
 import sys
 from datetime import datetime, timezone
+
+OWNER = os.getenv("APP_OWNER", "student")
 
 
 class JsonFormatter(logging.Formatter):
@@ -10,6 +13,7 @@ class JsonFormatter(logging.Formatter):
             "time": datetime.now(timezone.utc).isoformat(),
             "level": record.levelname,
             "logger": record.name,
+            "owner": OWNER,
             "message": record.getMessage(),
         }
         extra = getattr(record, "extra_data", None)

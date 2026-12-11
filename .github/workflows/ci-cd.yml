@@ -99,10 +99,18 @@ jobs:
       - name: Smoke test the container
         run: |
           docker run -d --name family-hub -p 8000:8000 -e APP_OWNER="$APP_OWNER" family-hub:ci
-          curl -fsS --retry 10 --retry-connrefused --retry-delay 2 http://localhost:8000/health
-          echo
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8000/health; then
+              echo
+              docker logs family-hub
+              docker rm -f family-hub
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "The container did not become healthy in 30 seconds"
           docker logs family-hub
-          docker rm -f family-hub
+          exit 1
 
       - name: Log in to GitHub Container Registry
         if: github.event_name != 'pull_request'

@@ -1,7 +1,7 @@
 services:
   app:
+    image: ghcr.io/osamah-albatit/family-hub:latest
     build: .
-    image: family-hub:local
     container_name: family-hub
     environment:
       APP_OWNER: ${APP_OWNER:-OSAMAH ALBATIT - 20232022077}

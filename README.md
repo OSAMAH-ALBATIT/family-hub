@@ -23,6 +23,8 @@ CI/CD pipeline, and makes it observable with monitoring and logging tools.
 
 Allowed categories: `food`, `bills`, `transport`, `education`, `health`, `other`.
 
+`GET /metrics` exposes the metrics for Prometheus (see Monitoring below).
+
 ## Logs
 
 Logs are written to stdout in JSON format:
@@ -30,6 +32,27 @@ Logs are written to stdout in JSON format:
 - `INFO`: every request, budget set, expense added
 - `WARNING`: 80% of the monthly budget is used, or no budget is set
 - `ERROR`: negative amount, unknown category, budget exceeded
+
+## Monitoring
+
+The application exposes Prometheus metrics at `/metrics`:
+
+| Metric | Type | Description |
+|---|---|---|
+| `http_requests_total` | counter | Requests by `method`, `path` and `status` |
+| `http_request_duration_seconds` | histogram | Response time by `method` and `path` |
+| `family_hub_expenses_total` | counter | Expenses recorded, by `category` |
+| `family_hub_expense_amount_total` | counter | Money recorded, by `category` |
+| `family_hub_expenses_rejected_total` | counter | Rejected expenses, by `reason` |
+| `family_hub_budget_used_ratio` | gauge | Share of this month's budget already spent |
+| `family_hub_app_info` | gauge | Application owner (name and student ID) |
+
+Prometheus scrapes the app every 15 seconds (`monitoring/prometheus/prometheus.yml`)
+and evaluates three alert rules (`monitoring/prometheus/alerts.yml`):
+
+- `FamilyHubDown`: the API cannot be scraped for 1 minute
+- `HighErrorRate`: more than 20% of requests fail over 5 minutes
+- `BudgetAlmostUsed`: 80% or more of the monthly budget is spent
 
 ## Configuration
 
@@ -52,7 +75,20 @@ The registry login uses the built-in `GITHUB_TOKEN`, so no password is stored in
 
 Image tags: `latest` (last build of `main`) and `sha-<commit>` (one per commit).
 
-## Run with Docker
+## Run everything with Docker Compose
+
+```bash
+docker compose up -d --build
+```
+
+| Service | URL |
+|---|---|
+| Family Hub API | http://localhost:8000 (docs at `/docs`) |
+| Prometheus | http://localhost:9090 (targets at `/targets`, alerts at `/alerts`) |
+
+Stop everything with `docker compose down` (add `-v` to delete the data volumes).
+
+## Run the app container only
 
 ```bash
 docker build -t family-hub .
@@ -90,7 +126,9 @@ Interactive API docs: http://localhost:8000/docs
 app/                 application code (FastAPI)
 .github/workflows/   CI/CD pipeline (GitHub Actions)
 tests/               automated tests (pytest)
+monitoring/          Prometheus configuration and alert rules
 Dockerfile           container image
+docker-compose.yml   starts the app and the monitoring tools
 requirements.txt     runtime dependencies
 requirements-dev.txt test dependencies
 ```

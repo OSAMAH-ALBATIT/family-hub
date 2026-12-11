@@ -7,7 +7,7 @@ os.environ["DB_PATH"] = os.path.join(tempfile.mkdtemp(), "test.db")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app.main import app  # noqa: E402
+from app.main import OWNER, app  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -63,5 +63,5 @@ def test_metrics(client):
     assert 'family_hub_expenses_total{category="food"} 1.0' in text
     assert 'family_hub_expenses_rejected_total{reason="budget_exceeded"} 1.0' in text
     assert "family_hub_budget_used_ratio 0.5" in text
-    assert 'family_hub_app_info{owner="student"} 1.0' in text
+    assert f'family_hub_app_info{{owner="{OWNER}"}} 1.0' in text
     assert 'path="/metrics"' not in text

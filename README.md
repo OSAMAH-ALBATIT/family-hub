@@ -78,8 +78,20 @@ Image tags: `latest` (last build of `main`) and `sha-<commit>` (one per commit).
 ## Run everything with Docker Compose
 
 ```bash
-docker compose up -d --build
+docker compose up -d
 ```
+
+This pulls the image that the pipeline pushed to GitHub Container Registry and
+starts it together with the monitoring tools. To deploy a newer image after the
+pipeline runs again:
+
+```bash
+docker compose pull app
+docker compose up -d
+```
+
+To build the image from the local source code instead, add `--build`:
+`docker compose up -d --build`.
 
 | Service | URL |
 |---|---|
@@ -87,6 +99,17 @@ docker compose up -d --build
 | Prometheus | http://localhost:9090 (targets at `/targets`, alerts at `/alerts`) |
 
 Stop everything with `docker compose down` (add `-v` to delete the data volumes).
+
+## Generate traffic
+
+`scripts/generate_traffic.py` sends normal requests and a few errors (negative
+amount, unknown category, over budget, unknown page) so the results appear in
+the monitoring and logging tools. It uses only the Python standard library.
+
+```bash
+python scripts/generate_traffic.py                 # 200 requests, about 15% errors
+python scripts/generate_traffic.py --requests 500 --error-rate 0.3
+```
 
 ## Run the app container only
 
@@ -127,6 +150,7 @@ app/                 application code (FastAPI)
 .github/workflows/   CI/CD pipeline (GitHub Actions)
 tests/               automated tests (pytest)
 monitoring/          Prometheus configuration and alert rules
+scripts/             traffic generation script
 Dockerfile           container image
 docker-compose.yml   starts the app and the monitoring tools
 requirements.txt     runtime dependencies

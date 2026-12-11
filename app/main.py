@@ -3,11 +3,13 @@ import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, Field
 
 from app.db import get_conn, init_db
 from app.logger import get_logger
+from app.metrics import APP_INFO, BUDGET_USED, EXPENSE_AMOUNT, EXPENSES, LATENCY, REJECTED, REQUESTS
 
 log = get_logger()
 
@@ -20,9 +22,17 @@ def current_month():
     return datetime.now(timezone.utc).strftime("%Y-%m")
 
 
+def budget_used_ratio():
+    with get_conn() as conn:
+        budget, spent = month_totals(conn, current_month())
+    return spent / budget if budget else 0.0
+
+
 @asynccontextmanager
 async def lifespan(app):
     init_db()
+    APP_INFO.labels(owner=OWNER).set(1)
+    BUDGET_USED.set_function(budget_used_ratio)
     log.info("Family Hub started", extra={"extra_data": {"owner": OWNER}})
     yield
     log.info("Family Hub stopped")
@@ -43,20 +53,36 @@ class ExpenseIn(BaseModel):
 
 
 @app.middleware("http")
-async def log_requests(request: Request, call_next):
+async def observe_requests(request: Request, call_next):
+    if request.url.path == "/metrics":
+        return await call_next(request)
+
     start = time.perf_counter()
-    response = await call_next(request)
-    ms = round((time.perf_counter() - start) * 1000, 2)
-    log.info(
-        "request",
-        extra={"extra_data": {
-            "method": request.method,
-            "path": request.url.path,
-            "status": response.status_code,
-            "duration_ms": ms,
-        }},
-    )
-    return response
+    status = 500
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        return response
+    finally:
+        seconds = time.perf_counter() - start
+        route = request.scope.get("route")
+        path = route.path if route else "unmatched"
+        REQUESTS.labels(request.method, path, str(status)).inc()
+        LATENCY.labels(request.method, path).observe(seconds)
+        log.info(
+            "request",
+            extra={"extra_data": {
+                "method": request.method,
+                "path": request.url.path,
+                "status": status,
+                "duration_ms": round(seconds * 1000, 2),
+            }},
+        )
+
+
+@app.get("/metrics", include_in_schema=False)
+def metrics():
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
 @app.get("/health")
@@ -96,9 +122,11 @@ def month_totals(conn, month):
 def add_expense(body: ExpenseIn):
     category = body.category.lower()
     if body.amount <= 0:
+        REJECTED.labels("invalid_amount").inc()
         log.error("invalid expense amount", extra={"extra_data": {"member": body.member, "amount": body.amount}})
         raise HTTPException(status_code=400, detail="amount must be positive")
     if category not in CATEGORIES:
+        REJECTED.labels("unknown_category").inc()
         log.error("unknown category", extra={"extra_data": {"category": category}})
         raise HTTPException(status_code=400, detail=f"category must be one of {sorted(CATEGORIES)}")
 
@@ -106,9 +134,11 @@ def add_expense(body: ExpenseIn):
     with get_conn() as conn:
         budget, spent = month_totals(conn, month)
         if budget is None:
+            REJECTED.labels("no_budget").inc()
             log.warning("no budget set for month", extra={"extra_data": {"month": month}})
             raise HTTPException(status_code=400, detail="no budget set for this month")
         if spent + body.amount > budget:
+            REJECTED.labels("budget_exceeded").inc()
             log.error(
                 "budget exceeded",
                 extra={"extra_data": {"member": body.member, "amount": body.amount, "remaining": budget - spent}},
@@ -122,6 +152,8 @@ def add_expense(body: ExpenseIn):
         expense_id = cur.lastrowid
         spent += body.amount
 
+    EXPENSES.labels(category).inc()
+    EXPENSE_AMOUNT.labels(category).inc(body.amount)
     log.info(
         "expense added",
         extra={"extra_data": {"member": body.member, "amount": body.amount, "category": category}},

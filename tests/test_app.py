@@ -47,3 +47,21 @@ def test_invalid_expenses(client):
     assert client.post("/expenses", json={"member": "ali", "amount": -5, "category": "food"}).status_code == 400
     assert client.post("/expenses", json={"member": "ali", "amount": 5, "category": "cars"}).status_code == 400
     assert client.post("/expenses", json={"member": "ali", "amount": 9999, "category": "food"}).status_code == 409
+
+
+def test_metrics(client):
+    client.get("/summary")
+    client.get("/does-not-exist")
+
+    r = client.get("/metrics")
+    assert r.status_code == 200
+    text = r.text
+
+    assert 'http_requests_total{method="GET",path="/summary",status="200"}' in text
+    assert 'http_requests_total{method="GET",path="unmatched",status="404"}' in text
+    assert "http_request_duration_seconds_bucket" in text
+    assert 'family_hub_expenses_total{category="food"} 1.0' in text
+    assert 'family_hub_expenses_rejected_total{reason="budget_exceeded"} 1.0' in text
+    assert "family_hub_budget_used_ratio 0.5" in text
+    assert 'family_hub_app_info{owner="student"} 1.0' in text
+    assert 'path="/metrics"' not in text

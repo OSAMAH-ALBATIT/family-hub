@@ -7,3 +7,6 @@ __pycache__/
 tests/
 *.db
 .env
+monitoring/
+docker-compose.yml
+README.md

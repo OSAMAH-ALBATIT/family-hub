@@ -141,7 +141,7 @@ def add_expense(body: ExpenseIn):
             REJECTED.labels("budget_exceeded").inc()
             log.error(
                 "budget exceeded",
-                extra={"extra_data": {"member": body.member, "amount": body.amount, "remaining": budget - spent}},
+                extra={"extra_data": {"member": body.member, "amount": body.amount, "remaining": round(budget - spent, 2)}},
             )
             raise HTTPException(status_code=409, detail="expense exceeds remaining budget")
 
@@ -181,7 +181,7 @@ def summary(month: str | None = None):
         "month": month,
         "budget": budget,
         "spent": spent,
-        "remaining": None if budget is None else budget - spent,
+        "remaining": None if budget is None else round(budget - spent, 2),
         "by_member": {r["member"]: r["total"] for r in by_member},
         "by_category": {r["category"]: r["total"] for r in by_category},
     }

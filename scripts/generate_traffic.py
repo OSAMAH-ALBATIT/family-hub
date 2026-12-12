@@ -29,6 +29,14 @@ def call(base, method, path, body=None):
         return "no response"
 
 
+def spent_this_month(base):
+    try:
+        with urllib.request.urlopen(base + "/summary", timeout=5) as resp:
+            return json.load(resp)["spent"]
+    except (urllib.error.URLError, KeyError, ValueError):
+        return 0
+
+
 def normal_request(base):
     choice = random.random()
     if choice < 0.5:
@@ -62,13 +70,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--url", default="http://localhost:8000")
     parser.add_argument("--requests", type=int, default=200)
-    parser.add_argument("--budget", type=float, default=3000)
+    parser.add_argument("--budget", type=float, default=3000, help="money available for this run")
     parser.add_argument("--error-rate", type=float, default=0.15)
     parser.add_argument("--delay", type=float, default=0.3, help="seconds between requests")
     args = parser.parse_args()
 
     base = args.url.rstrip("/")
-    print(f"Setting the monthly budget to {args.budget}: {call(base, 'PUT', '/budget', {'amount': args.budget})}")
+    budget = round(spent_this_month(base) + args.budget, 2)
+    print(f"Setting the monthly budget to {budget}: {call(base, 'PUT', '/budget', {'amount': budget})}")
 
     results = Counter()
     for _ in range(args.requests):

@@ -12,6 +12,13 @@ spent and how much is left.
 The project packages the application with Docker, builds and tests it with a
 CI/CD pipeline, and makes it observable with monitoring and logging tools.
 
+| Phase | Tool |
+|---|---|
+| Packaging | Docker and Docker Compose |
+| Deployment (CI/CD) | GitHub Actions, images pushed to GitHub Container Registry |
+| Monitoring | Prometheus and Grafana |
+| Logging | Grafana Loki, with Grafana Alloy as the log collector |
+
 ## Endpoints
 
 | Method | Path | Description |
@@ -73,6 +80,27 @@ sign in as `admin`. No password is stored in the repository: set
 `GF_SECURITY_ADMIN_PASSWORD` in your shell before the first start, otherwise
 Grafana uses its default `admin` password and asks you to change it at the first login.
 
+## Logging
+
+The app writes one JSON object per line to stdout. Grafana Alloy reads the
+container's output through the Docker socket, takes the `level` field from each
+line as a label and sends the logs to Loki. Grafana shows them next to the metrics.
+
+- `monitoring/alloy/config.alloy`: finds the `app` container, parses the JSON and pushes to Loki
+- `monitoring/loki/loki.yml`: single-node Loki that stores logs on disk for 7 days
+
+The dashboard has a **Logs (Loki)** section with log lines per level, the latest
+`ERROR` lines and a **Log search** panel. Use the **Log level** and **Search**
+boxes at the top of the dashboard to filter by level and search for a word.
+
+The same queries work in Grafana **Explore** with the Loki data source:
+
+```logql
+{job="family-hub", level="ERROR"}                    # filter by log level
+{job="family-hub"} |= "budget exceeded"              # search for text
+sum by (level) (count_over_time({job="family-hub"}[5m]))   # lines per level
+```
+
 ## Configuration
 
 | Variable | Default | Description |
@@ -117,6 +145,8 @@ To build the image from the local source code instead, add `--build`:
 | Family Hub API | http://localhost:8000 (docs at `/docs`) |
 | Prometheus | http://localhost:9090 (targets at `/targets`, alerts at `/alerts`) |
 | Grafana | http://localhost:3000 (opens the Family Hub dashboard) |
+| Loki | http://localhost:3100 (used by Grafana) |
+| Grafana Alloy | http://localhost:12345 (collector status page) |
 
 Stop everything with `docker compose down` (add `-v` to delete the data volumes).
 
@@ -169,7 +199,7 @@ Interactive API docs: http://localhost:8000/docs
 app/                 application code (FastAPI)
 .github/workflows/   CI/CD pipeline (GitHub Actions)
 tests/               automated tests (pytest)
-monitoring/          Prometheus and Grafana configuration, dashboards and alert rules
+monitoring/          Prometheus, Grafana, Loki and Alloy configuration
 scripts/             traffic generation script
 Dockerfile           container image
 docker-compose.yml   starts the app and the monitoring tools

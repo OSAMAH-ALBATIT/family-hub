@@ -1,0 +1,51 @@
+// Find the Family Hub container through the Docker socket.
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+
+  filter {
+    name   = "label"
+    values = ["com.docker.compose.service=app"]
+  }
+}
+
+// Turn Docker metadata into readable labels.
+discovery.relabel "app" {
+  targets = []
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+}
+
+// Read the container's stdout and stderr.
+loki.source.docker "app" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.docker.containers.targets
+  relabel_rules = discovery.relabel.app.rules
+  labels        = {job = "family-hub"}
+  forward_to    = [loki.process.app.receiver]
+}
+
+// The app writes JSON lines: use the "level" field as a Loki label
+// so logs can be filtered by INFO, WARNING and ERROR.
+loki.process "app" {
+  stage.json {
+    expressions = {level = "level"}
+  }
+
+  stage.labels {
+    values = {level = ""}
+  }
+
+  forward_to = [loki.write.loki.receiver]
+}
+
+loki.write "loki" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+
+  external_labels = {owner = "OSAMAH ALBATIT - 20232022077"}
+}

@@ -70,10 +70,11 @@ Grafana is configured from files in the repository, so nothing has to be set up 
 - `monitoring/grafana/dashboards/family-hub.json`: the **Family Hub - Osamah Albatit (20232022077)** dashboard
 - `monitoring/grafana/provisioning/alerting/alerts.yml`: Grafana alert rules (high error rate, API down)
 
-The dashboard has 11 panels: API status, requests per second, error rate,
+The dashboard has 14 panels. Metrics: API status, requests per second, error rate,
 p95 response time, budget used, request count by status code, response time by
 endpoint (p50/p95), requests by endpoint, rejected expenses by reason, money spent
-by category and expenses recorded by category.
+by category and expenses recorded by category. Logs: log lines by level, error
+logs and log search (see Logging below).
 
 The dashboard opens without logging in (read-only viewer). To change settings,
 sign in as `admin`. No password is stored in the repository: set

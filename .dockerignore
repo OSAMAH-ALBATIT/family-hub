@@ -8,5 +8,6 @@ tests/
 *.db
 .env
 monitoring/
+scripts/
 docker-compose.yml
 README.md

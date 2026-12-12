@@ -54,6 +54,25 @@ and evaluates three alert rules (`monitoring/prometheus/alerts.yml`):
 - `HighErrorRate`: more than 20% of requests fail over 5 minutes
 - `BudgetAlmostUsed`: 80% or more of the monthly budget is spent
 
+### Grafana
+
+Grafana is configured from files in the repository, so nothing has to be set up by hand:
+
+- `monitoring/grafana/provisioning/datasources/datasources.yml`: Prometheus data source
+- `monitoring/grafana/provisioning/dashboards/dashboards.yml`: loads the dashboards folder
+- `monitoring/grafana/dashboards/family-hub.json`: the **Family Hub - Osamah Albatit (20232022077)** dashboard
+- `monitoring/grafana/provisioning/alerting/alerts.yml`: Grafana alert rules (high error rate, API down)
+
+The dashboard has 11 panels: API status, requests per second, error rate,
+p95 response time, budget used, request count by status code, response time by
+endpoint (p50/p95), requests by endpoint, rejected expenses by reason, money spent
+by category and expenses recorded by category.
+
+The dashboard opens without logging in (read-only viewer). To change settings,
+sign in as `admin`. No password is stored in the repository: set
+`GF_SECURITY_ADMIN_PASSWORD` in your shell before the first start, otherwise
+Grafana uses its default `admin` password and asks you to change it at the first login.
+
 ## Configuration
 
 | Variable | Default | Description |
@@ -97,6 +116,7 @@ To build the image from the local source code instead, add `--build`:
 |---|---|
 | Family Hub API | http://localhost:8000 (docs at `/docs`) |
 | Prometheus | http://localhost:9090 (targets at `/targets`, alerts at `/alerts`) |
+| Grafana | http://localhost:3000 (opens the Family Hub dashboard) |
 
 Stop everything with `docker compose down` (add `-v` to delete the data volumes).
 
@@ -149,7 +169,7 @@ Interactive API docs: http://localhost:8000/docs
 app/                 application code (FastAPI)
 .github/workflows/   CI/CD pipeline (GitHub Actions)
 tests/               automated tests (pytest)
-monitoring/          Prometheus configuration and alert rules
+monitoring/          Prometheus and Grafana configuration, dashboards and alert rules
 scripts/             traffic generation script
 Dockerfile           container image
 docker-compose.yml   starts the app and the monitoring tools

@@ -19,6 +19,17 @@ by a CI/CD pipeline, and made observable with monitoring and logging tools:
 | Monitoring | Prometheus and Grafana | `monitoring/prometheus/`, `monitoring/grafana/` |
 | Logging (4th tool) | Grafana Loki, with Grafana Alloy as the log collector | `monitoring/loki/`, `monitoring/alloy/` |
 
+## Architecture
+
+![Family Hub architecture](docs/architecture.png)
+
+- **Code:** a push to `main` starts the GitHub Actions pipeline (build, test, package),
+  which pushes the image to GitHub Container Registry. `docker compose up` pulls that image.
+- **Metrics:** Prometheus pulls `/metrics` from the application every 15 seconds and
+  checks the alert rules. Grafana reads Prometheus with PromQL.
+- **Logs:** the application writes JSON logs to stdout. Grafana Alloy reads them through
+  the Docker socket, adds the `level` label and pushes them to Loki. Grafana reads Loki with LogQL.
+
 ## Quick start
 
 Requirements: Docker with Docker Compose (Docker Desktop on Windows and macOS),
@@ -237,6 +248,7 @@ monitoring/prometheus/     Prometheus scrape configuration and alert rules
 monitoring/grafana/        Grafana data sources, dashboard and alert rules
 monitoring/loki/           Loki configuration
 monitoring/alloy/          Grafana Alloy log collector configuration
+docs/                      architecture diagram
 Dockerfile                 application image
 docker-compose.yml         starts the application and all the tools
 requirements.txt           runtime dependencies

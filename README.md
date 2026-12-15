@@ -53,6 +53,7 @@ docker compose ps
 
 | Service | URL |
 |---|---|
+| Family Hub web page | http://localhost:8000 |
 | Family Hub API | http://localhost:8000/health (interactive API docs at `/docs`) |
 | Grafana | http://localhost:3000 (opens the Family Hub dashboard, no login needed) |
 | Prometheus | http://localhost:9090 (targets at `/targets`, alerts at `/alerts`) |
@@ -98,6 +99,14 @@ docker compose down        # add -v to also delete the stored data
 
 Allowed categories: `food`, `bills`, `transport`, `education`, `health`, `other`.
 `GET /metrics` is the monitoring endpoint read by Prometheus.
+
+### Web page
+
+`http://localhost:8000` opens a small web page (`app/static/`: HTML, CSS and JavaScript).
+It is not a separate API: it only calls the four endpoints above. It shows the remaining
+budget, a warning at 80%, spending by member and by category, and the last six months
+(`/summary?month=`), and has forms to add an expense (`POST /expenses`) and set the
+budget (`PUT /budget`). It also works on a phone.
 
 Example:
 
@@ -162,7 +171,7 @@ The application exposes these metrics at `/metrics`:
 
 | Metric | Type | Description |
 |---|---|---|
-| `http_requests_total` | counter | Requests by `method`, `path` and `status` |
+| `http_requests_total` | counter | Requests by `method`, `path` and `status` (`path` is the route, `/static` for the page files, `unmatched` for unknown paths) |
 | `http_request_duration_seconds` | histogram | Response time by `method` and `path` |
 | `family_hub_expenses_total` | counter | Expenses recorded, by `category` |
 | `family_hub_expense_amount_total` | counter | Money recorded, by `category` |
@@ -241,6 +250,7 @@ Or without Docker, after the steps in [Tests](#tests): `uvicorn app.main:app --r
 
 ```
 app/                       application code (FastAPI): main.py, metrics.py, logger.py, db.py
+app/static/                web page (HTML, CSS, JavaScript)
 tests/                     automated tests (pytest)
 scripts/                   traffic generation script
 .github/workflows/         CI/CD pipeline (GitHub Actions)

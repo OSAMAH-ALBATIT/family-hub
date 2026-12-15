@@ -65,3 +65,16 @@ def test_metrics(client):
     assert "family_hub_budget_used_ratio 0.5" in text
     assert f'family_hub_app_info{{owner="{OWNER}"}} 1.0' in text
     assert 'path="/metrics"' not in text
+
+
+def test_web_page(client):
+    r = client.get("/")
+    assert r.status_code == 200
+    assert "text/html" in r.headers["content-type"]
+    assert "Family Hub" in r.text
+
+    assert client.get("/static/app.js").status_code == 200
+    assert client.get("/static/styles.css").status_code == 200
+
+    text = client.get("/metrics").text
+    assert 'http_requests_total{method="GET",path="/static",status="200"}' in text

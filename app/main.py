@@ -2,8 +2,11 @@ import os
 import time
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
+from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, Field
 
@@ -16,6 +19,7 @@ log = get_logger()
 OWNER = os.getenv("APP_OWNER", "student")
 CATEGORIES = {"food", "bills", "transport", "education", "health", "other"}
 WARNING_LEVEL = 0.8
+STATIC_DIR = Path(__file__).parent / "static"
 
 
 def current_month():
@@ -66,7 +70,12 @@ async def observe_requests(request: Request, call_next):
     finally:
         seconds = time.perf_counter() - start
         route = request.scope.get("route")
-        path = route.path if route else "unmatched"
+        if route:
+            path = route.path
+        elif request.url.path.startswith("/static/"):
+            path = "/static"
+        else:
+            path = "unmatched"
         REQUESTS.labels(request.method, path, str(status)).inc()
         LATENCY.labels(request.method, path).observe(seconds)
         log.info(
@@ -83,6 +92,15 @@ async def observe_requests(request: Request, call_next):
 @app.get("/metrics", include_in_schema=False)
 def metrics():
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+
+# The web page is a static file. It only calls the API endpoints below.
+@app.get("/", include_in_schema=False)
+def web_page():
+    return FileResponse(STATIC_DIR / "index.html")
+
+
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
 @app.get("/health")

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Family Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Alexandria:wght@600;700;800&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<div class="layout">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">F</div>
+      <div><div class="brand-sub">Monthly budget</div><div class="brand-name">Family Hub</div></div>
+    </div>
+    <nav class="side-nav" aria-label="Main">
+      <div class="nav-group">
+        <div class="nav-title">OVERVIEW</div>
+        <a href="#top" class="nav-link active">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-title">FINANCE</div>
+        <button type="button" class="nav-link" data-open="expense-dialog">
+          <svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6"/><path d="M9 12h6"/></svg>Add expense</button>
+        <button type="button" class="nav-link" data-open="budget-dialog">
+          <svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M16 15h2"/></svg>Monthly budget</button>
+        <a href="#summary" class="nav-link">
+          <svg viewBox="0 0 24 24"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>Summary</a>
+      </div>
+      <div class="nav-group">
+        <div class="nav-title">SYSTEM</div>
+        <a href="/docs" target="_blank" rel="noopener" class="nav-link">
+          <svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></svg>API docs</a>
+        <a href="/health" target="_blank" rel="noopener" class="nav-link">
+          <svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>Health check</a>
+      </div>
+    </nav>
+    <div class="owner-card">
+      <div class="owner-avatar" id="owner-initials">FH</div>
+      <div class="owner-text"><div class="owner-name" id="owner-name">Family Hub</div><div class="owner-id" id="owner-id"></div></div>
+      <span class="dot" id="side-dot" role="img" aria-label="API status"></span>
+    </div>
+  </aside>
+
+  <div class="content" id="top">
+    <header class="topbar">
+      <div class="logo logo-mobile">F</div>
+      <div class="topbar-text">
+        <div class="today" id="today"></div>
+        <div class="greeting" id="greeting">Welcome</div>
+      </div>
+      <div class="spacer"></div>
+      <span class="status-pill" id="status-pill"><span class="dot"></span><span class="api-word">API</span><span id="status-text">checking</span></span>
+      <button type="button" class="icon-btn" id="refresh" aria-label="Refresh data">
+        <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
+    </header>
+
+    <main class="main">
+      <div class="page-head">
+        <div>
+          <h1>Family dashboard</h1>
+          <p class="muted" id="page-sub">Summary of this month</p>
+        </div>
+        <div class="actions">
+          <div class="month-switch">
+            <button type="button" class="icon-btn small" id="prev-month" aria-label="Previous month"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+            <span id="month-label">Month</span>
+            <button type="button" class="icon-btn small" id="next-month" aria-label="Next month"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+          </div>
+          <button type="button" class="btn secondary desktop-only" data-open="budget-dialog">Set budget</button>
+          <button type="button" class="btn primary desktop-only" data-open="expense-dialog">
+            <svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>Add expense</button>
+        </div>
+      </div>
+
+      <div class="banner" id="banner" role="status" hidden>
+        <div class="banner-icon"><svg viewBox="0 0 24 24"><path d="M12 3l10 18H2z"/><path d="M12 10v4"/><path d="M12 17.5v.5"/></svg></div>
+        <div class="banner-text"><div class="banner-title" id="banner-title"></div><div class="banner-sub" id="banner-sub"></div></div>
+        <button type="button" class="btn secondary" data-open="budget-dialog">Review budget</button>
+      </div>
+
+      <div class="row">
+        <section class="hero">
+          <div class="hero-top">
+            <div>
+              <div class="hero-label">Remaining budget</div>
+              <div class="hero-value" id="remaining">0.00</div>
+              <div class="hero-note" id="hero-note">Monthly budget minus everything spent this month</div>
+            </div>
+            <span class="chip" id="hero-month">Month</span>
+          </div>
+          <div class="hero-stats">
+            <div class="glass">
+              <span class="glass-icon good"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg></span>
+              <div><div class="glass-label">Monthly budget</div><div class="glass-value" id="budget">0.00</div></div>
+            </div>
+            <div class="glass">
+              <span class="glass-icon bad"><svg viewBox="0 0 24 24"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg></span>
+              <div><div class="glass-label" id="spent-label">Spent</div><div class="glass-value" id="spent">0.00</div></div>
+            </div>
+          </div>
+          <div class="progress-head"><span>Spent <b id="pct">0%</b> of the monthly budget</span><span>Remaining <b id="remaining-short">0</b></span></div>
+          <div class="progress"><div class="progress-bar" id="progress-bar"></div></div>
+        </section>
+
+        <section class="card history">
+          <div class="card-title">Spending, last 6 months</div>
+          <div class="card-sub">From GET /summary?month=</div>
+          <div class="history-head"><span class="big-number" id="history-total">0.00</span><span class="delta" id="history-delta" hidden></span></div>
+          <div class="bars" id="bars"></div>
+        </section>
+      </div>
+
+      <div class="row">
+        <section class="card members" id="summary">
+          <div class="card-head">
+            <div><div class="card-title">Spending by member</div><div class="card-sub" id="members-sub">Who spent what</div></div>
+          </div>
+          <div id="member-list"></div>
+        </section>
+
+        <section class="card categories">
+          <div class="card-title">Categories</div>
+          <div class="card-sub" id="categories-sub">Share of spending</div>
+          <div class="donut-wrap">
+            <svg class="donut" id="donut" viewBox="0 0 42 42" role="img" aria-label="Spending by category"></svg>
+            <div class="legend" id="legend"></div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="footer" id="footer">Family Hub &middot; ESOF401 Final Assignment</footer>
+  </div>
+</div>
+
+<nav class="bottom-nav" aria-label="Main">
+  <a href="#top"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
+  <a href="#summary"><svg viewBox="0 0 24 24"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg><span>Summary</span></a>
+  <div class="fab-wrap"><button type="button" class="fab" data-open="expense-dialog" aria-label="Add expense"><svg viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button></div>
+  <button type="button" data-open="budget-dialog"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg><span>Budget</span></button>
+  <a href="/docs" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></svg><span>API docs</span></a>
+</nav>
+
+<dialog class="dialog" id="expense-dialog" aria-labelledby="expense-title">
+  <form method="dialog" id="expense-form" novalidate>
+    <div class="dialog-head">
+      <div class="dialog-head-left">
+        <span class="dialog-icon"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6"/><path d="M9 12h6"/></svg></span>
+        <div><div class="dialog-title" id="expense-title">Add expense</div><div class="card-sub" id="expense-month"></div></div>
+      </div>
+      <button type="button" class="icon-btn small" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg></button>
+    </div>
+    <div class="dialog-body">
+      <label class="field">Family member
+        <input type="text" id="member" list="member-options" autocomplete="off" required maxlength="40">
+        <datalist id="member-options"></datalist>
+      </label>
+      <label class="field">Amount
+        <input type="number" id="amount" min="0.01" step="0.01" inputmode="decimal" required>
+        <span class="hint" id="amount-hint"></span>
+      </label>
+      <div class="field">Category
+        <div class="chips" id="category-chips"></div>
+      </div>
+      <div class="preview" id="expense-preview" hidden></div>
+      <div class="form-error" id="expense-error" role="alert" hidden></div>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn secondary" data-close>Cancel</button>
+      <button type="submit" class="btn primary" id="expense-save">Save expense</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dialog" id="budget-dialog" aria-labelledby="budget-title">
+  <form method="dialog" id="budget-form" novalidate>
+    <div class="dialog-head">
+      <div class="dialog-head-left">
+        <span class="dialog-icon"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg></span>
+        <div><div class="dialog-title" id="budget-title">Monthly budget</div><div class="card-sub" id="budget-month"></div></div>
+      </div>
+      <button type="button" class="icon-btn small" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg></button>
+    </div>
+    <div class="dialog-body">
+      <label class="field">Budget amount
+        <input type="number" id="budget-amount" min="0.01" step="0.01" inputmode="decimal" required>
+        <span class="hint" id="budget-hint"></span>
+      </label>
+      <div class="form-error" id="budget-error" role="alert" hidden></div>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn secondary" data-close>Cancel</button>
+      <button type="submit" class="btn primary" id="budget-save">Save budget</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
